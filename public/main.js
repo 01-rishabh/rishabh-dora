@@ -39,9 +39,8 @@ document.querySelectorAll('a[href^="#"]').forEach((a) =>
 );
 
 /* ---------- Light and dark ----------
-   The inline script in <head> sets the theme before the first paint. The button flips it, saves the
-   choice, and cross-fades the colours. Without a saved choice the page follows the device setting,
-   live. */
+   The inline script in <head> sets the theme before the first paint. The page opens in light; the
+   button flips it, saves the choice, and cross-fades the colours. */
 function themeToggle() {
   const root = document.documentElement;
   const btn = document.querySelector('.theme-btn');
@@ -63,11 +62,6 @@ function themeToggle() {
     try { localStorage.setItem('theme', next); } catch {}
     buzz(6);
     apply(next, true);
-  });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-    let saved = null;
-    try { saved = localStorage.getItem('theme'); } catch {}
-    if (!saved) apply(e.matches ? 'dark' : 'light', true);
   });
 }
 

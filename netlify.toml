@@ -1,0 +1,10 @@
+# Netlify: the site is plain static files in public/, so there is nothing to build.
+[build]
+  publish = "public"
+  command = ""
+
+# Cache the images and icons for a day; the page itself always revalidates.
+[[headers]]
+  for = "/media/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"

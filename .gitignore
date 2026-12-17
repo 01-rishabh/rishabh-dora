@@ -1,0 +1,2 @@
+# Local self-signed certificate for testing on a phone; never commit the key
+.cert/

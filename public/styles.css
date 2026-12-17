@@ -1,0 +1,727 @@
+/* Rishabh Dora portfolio concept, light edition
+   Design language: light grid paper, small precise type, capsules and dials, objects you can touch.
+   Brand: Plumbridge. Ivory paper, Graphite ink, Brass accent; Manrope (headings) + Inter (text).
+   Shape rule: panels 22px, cards 14px, everything interactive is a full pill or a circle. */
+:root {
+  --bg: #f4f2ec;          /* Ivory */
+  --paper: #fbfaf7;       /* panels sitting on the page */
+  --well: #eae8e1;        /* recessed areas: consoles, the mat */
+  --ink: #1d1f22;         /* Graphite */
+  --muted: #64676c;
+  --bg-rgb: 244, 242, 236;
+  --fg-rgb: 29, 31, 34;
+  --faint: rgba(var(--fg-rgb), 0.42);
+  --line: rgba(var(--fg-rgb), 0.1);
+  --grid: rgba(var(--fg-rgb), 0.055);
+  --knob: #e7e5df;        /* console knobs at rest */
+  --badge: #fff;          /* letter badges on the knobs */
+  --cta-bg: #efede7;      /* the contact capsule */
+  --knob-hi: #f6f5f1;     /* the capsule's knob */
+  --knob-lo: #e2e0d9;
+  --dock: rgba(var(--fg-rgb), 0.94);
+  color-scheme: light;
+  --accent: #a7804a;      /* Brass on light */
+  --accent-soft: rgba(167, 128, 74, 0.16);
+  --ok: #3e9b5f;          /* availability dot only */
+  --max: 1320px;
+  --pad: clamp(20px, 3vw, 40px);
+  --display: 'Manrope', 'Inter', system-ui, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 40px -24px rgba(29, 31, 34, 0.35);
+}
+
+/* Dark theme: Graphite paper, Ivory ink, the on-dark Brass. Set on <html> before the first paint
+   (inline script in index.html), switched by the sun/moon button (main.js, themeToggle). */
+:root[data-theme='dark'] {
+  --bg: #1d1f22;
+  --bg-rgb: 29, 31, 34;
+  --fg-rgb: 244, 242, 236;
+  --paper: #24272b;
+  --well: #18191c;
+  --ink: #f4f2ec;
+  --muted: #a3a6ab;
+  --accent: #c49a5c;
+  --accent-soft: rgba(196, 154, 92, 0.18);
+  --knob: #2d3035;
+  --badge: #3a3d43;
+  --cta-bg: #27292e;
+  --knob-hi: #3d4046;
+  --knob-lo: #2b2e33;
+  --dock: rgba(52, 55, 60, 0.96);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+/* Tool logos are in their brand colours; the two black marks (Next.js, Claude) flip to light on dark */
+:root[data-theme='dark'] .pad img.pad__mono { filter: invert(1); }
+/* Highlights that read as light edges on paper become faint on Graphite */
+:root[data-theme='dark'] .capsule-cta { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04), 0 30px 60px -36px rgba(0, 0, 0, 0.7); }
+:root[data-theme='dark'] .capsule-cta__knob { box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08), 0 8px 20px -10px rgba(0, 0, 0, 0.6); }
+:root[data-theme='dark'] .console, :root[data-theme='dark'] .mat { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); }
+:root[data-theme='dark'] .mat { box-shadow: inset 0 0 0 8px var(--well), inset 0 0 0 9px var(--line); }
+:root[data-theme='dark'] .pad { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 0 rgba(0, 0, 0, 0.25); }
+/* Footer logo: the dark lockup on light, the reversed one on dark */
+.logo-on-dark { display: none; }
+:root[data-theme='dark'] .logo-on-light { display: none; }
+:root[data-theme='dark'] .logo-on-dark { display: block; }
+/* Switching theme cross-fades colours for a moment (main.js adds the class for 600ms) */
+html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after {
+  transition: background-color 0.45s ease, color 0.45s ease, border-color 0.45s ease, fill 0.45s ease, stroke 0.45s ease !important;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.55 var(--body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Grid paper, used by the hero */
+.hero {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: -1px -1px;
+}
+
+/* Type */
+.slash { margin-bottom: 14px; font-size: 12.5px; color: var(--muted); }
+.h2 { max-width: 24ch; font: 600 clamp(1.8rem, 2.9vw, 2.6rem)/1.14 var(--display); letter-spacing: -0.025em; }
+.lead { max-width: 52ch; margin-top: 18px; font-size: 15px; color: var(--muted); }
+
+/* Plumbridge symbol, inline beside the agency name */
+.pb-mark { display: inline-block; height: 1.25em; width: auto; margin: 0 0.3em 0 0.15em; vertical-align: -0.28em; overflow: visible; }
+.pb-mark path { fill: none; stroke: var(--ink); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+.pb-mark circle { fill: var(--accent); }
+
+/* Availability pill */
+.avail {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 16px 0 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: transform 0.3s var(--ease);
+}
+.avail:hover { transform: translateY(-1px); }
+.avail i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.avail i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ok); animation: ping 2.2s var(--ease) infinite; }
+@keyframes ping { from { transform: scale(1); opacity: 0.6; } to { transform: scale(3.2); opacity: 0; } }
+
+/* TOP BAR */
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px var(--pad);
+  transition: background 0.35s, border-color 0.35s;
+  border-bottom: 1px solid transparent;
+}
+.top.is-scrolled { background: rgba(var(--bg-rgb), 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom-color: var(--line); }
+.top__brand { display: grid; line-height: 1.3; }
+.top__name { font: 600 14px/1.3 var(--display); letter-spacing: -0.01em; }
+.top__role { font-size: 12px; color: var(--muted); }
+.top__role .pb-mark { height: 1.15em; }
+.top__links { display: flex; gap: 4px; margin-left: auto; }
+.top__links a { padding: 8px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); transition: color 0.2s, background 0.2s; }
+.top__links a:hover { color: var(--ink); background: rgba(var(--fg-rgb), 0.05); }
+
+/* Theme button */
+.theme-btn {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.3s var(--ease);
+}
+.theme-btn:hover { transform: translateY(-1px); }
+.theme-btn i { position: absolute; font-size: 17px; transition: opacity 0.35s, transform 0.5s var(--ease); }
+.theme-btn .ph-sun { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+:root[data-theme='dark'] .theme-btn .ph-moon { opacity: 0; transform: rotate(90deg) scale(0.6); }
+:root[data-theme='dark'] .theme-btn .ph-sun { opacity: 1; transform: none; }
+.top__end { display: flex; align-items: center; gap: 8px; }
+
+/* HERO */
+.hero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.hero__words { position: absolute; inset: 0; display: flex; align-items: center; pointer-events: none; }
+.hero__track { display: flex; width: max-content; will-change: transform; }
+.hero__set { display: flex; align-items: center; gap: 7vw; padding-right: 7vw; }
+.hero__set span {
+  position: relative;
+  font: 800 clamp(4.2rem, 10.5vw, 10rem)/1 var(--display);
+  letter-spacing: -0.045em;
+  color: rgba(var(--fg-rgb), 0.065);
+  white-space: nowrap;
+}
+.hero__set sup { position: absolute; top: 0.08em; right: -2.2em; font: 500 13px/1 var(--body); letter-spacing: 0; color: var(--faint); }
+.capsule {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(240px, 21vw, 340px);
+  aspect-ratio: 2 / 3;
+  translate: -50% -54%;
+}
+/* The inner layer carries the look and the motion; the outer one only positions it, so GSAP never
+   touches the centring offset (it would freeze it in pixels and drift when the layout changes) */
+.capsule__in {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--well);
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.8) inset, 0 40px 70px -36px rgba(29, 31, 34, 0.45);
+  will-change: transform;
+}
+.capsule img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+.hero__bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px var(--pad) 22px;
+}
+.round-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  transition: transform 0.3s var(--ease);
+}
+.round-btn:hover { transform: translateY(2px); }
+.hero__bio { max-width: 52ch; font-size: 13.5px; line-height: 1.5; }
+.hero__facts { display: flex; gap: 34px; margin-left: auto; }
+.hero__facts li { display: flex; align-items: center; gap: 12px; font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+.hero__facts i { font-size: 34px; color: var(--ink); }
+
+/* TICKER */
+.ticker { overflow: hidden; height: 44px; display: flex; align-items: center; background: var(--paper); border-bottom: 1px solid var(--line); }
+.ticker__row { display: flex; width: max-content; will-change: transform; }
+.ticker__set { display: flex; align-items: center; }
+.ticker__set span { padding-right: 52px; font-size: 12.5px; white-space: nowrap; }
+.ticker__set em { font-style: normal; color: var(--faint); margin-left: 4px; }
+.ticker__lead { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.ticker__lead i { color: var(--accent); }
+
+/* ABOUT + CONSOLE */
+.about { padding: clamp(90px, 14vh, 150px) 0 clamp(70px, 10vh, 110px); }
+.console {
+  margin-top: clamp(48px, 8vh, 80px);
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.dials { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 16px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
+.dial { position: relative; display: grid; place-items: center; padding: 14px; border-right: 1px solid var(--line); }
+.dial:last-child { border-right: 0; }
+/* Channel light: takes the knob's colour while that knob is active */
+.dial__led { position: absolute; top: 12px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: rgba(var(--fg-rgb), 0.08); box-shadow: inset 0 0 0 1px rgba(29, 31, 34, 0.12); transition: background 0.45s var(--ease), box-shadow 0.45s; }
+.dial.is-on .dial__led { background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04); }
+/* A flat knob: plain circle, white tick at the top, badge and label in the middle.
+   Hover or tap fills it with its colour; dragging turns the whole knob (main.js writes the rotation). */
+.dial__knob {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 290px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: inset 0 0 0 1px rgba(29, 31, 34, 0.09);
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.5s var(--ease), box-shadow 0.5s;
+  will-change: transform;
+}
+.dial__knob:focus-visible { outline-offset: 5px; }
+.dial.is-on .dial__knob { background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05); }
+.dial.is-turning .dial__knob { cursor: grabbing; }
+.dial__tick { position: absolute; left: 50%; top: 3.5%; width: 3px; height: 8%; margin-left: -1.5px; border-radius: 2px; background: #fff; }
+/* Badge above the name, centred, sized from the knob's width (cqi), so it always fits inside */
+.dial__label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(5px, 3.5cqi, 10px);
+  max-width: 64cqi;
+  text-align: center;
+  font-size: clamp(10.5px, 5.4cqi, 14px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--muted);
+  pointer-events: none;
+  transition: color 0.4s;
+}
+.dial__label span { white-space: nowrap; }
+.dial__label b { flex: none; display: grid; place-items: center; width: clamp(24px, 14cqi, 40px); height: clamp(24px, 14cqi, 40px); border-radius: 50%; background: var(--badge); font: 500 clamp(10px, 4.6cqi, 14px)/1 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; color: var(--muted); transition: color 0.4s; }
+.dial.is-on .dial__label, .dial.is-on .dial__label b { color: #1d1f22; }
+.dial.is-on .dial__label b { background: #fff; }
+
+.console__foot { display: grid; grid-template-columns: 2fr 1.3fr 0.7fr; margin-top: 8px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); }
+.console__cell { padding: 18px 20px; border-right: 1px solid var(--line); }
+.console__cell:last-child { border-right: 0; }
+.console__label { margin-bottom: 12px; font-size: 11.5px; color: var(--muted); }
+/* Info: woven waves with a marker per knob; while a knob is in use, its title and description
+   fade in over them (main.js adds .is-text) */
+.console__cell--info { position: relative; padding: 14px 20px; }
+.weave { display: block; width: 100%; height: 104px; transition: opacity 0.35s var(--ease); }
+.info__text { position: absolute; inset: 0; display: grid; align-content: center; padding: 14px 20px; opacity: 0; transform: translateY(6px); transition: opacity 0.35s var(--ease), transform 0.45s var(--ease); pointer-events: none; }
+.console__cell--info.is-text .weave { opacity: 0; }
+.console__cell--info.is-text .info__text { opacity: 1; transform: none; }
+.info__title { font: 600 14px/1.3 var(--display); }
+.info__desc { max-width: 54ch; margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.info__title, .info__desc { transition: opacity 0.25s; }
+.console__cell--info.is-swapping .info__title, .console__cell--info.is-swapping .info__desc { opacity: 0; }
+/* Pads: press one and its light flashes and a pulse runs through the waveform */
+/* Tools sit on a grid: two even rows of six on desktop, rows of three on phones */
+.tools { display: grid; grid-template-columns: repeat(6, 42px); gap: 8px; }
+.pad {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: var(--well);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -2px 4px rgba(29, 31, 34, 0.06), 0 2px 0 rgba(29, 31, 34, 0.06);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.pad:hover { transform: translateY(-1px); }
+.pad:active, .pad.is-hit { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(29, 31, 34, 0.14), 0 0 0 rgba(29, 31, 34, 0); }
+.pad::after { content: ''; position: absolute; top: 5px; right: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: 0; transition: opacity 0.7s; }
+.pad.is-hit::after { opacity: 1; transition: none; }
+.pad--live::after { animation: live 2.4s ease-in-out infinite; }
+@keyframes live { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+.pad img { width: 20px; height: 20px; pointer-events: none; }
+/* Wordmark logos (AWS) are wider than tall */
+.pad img.pad__wide { width: 28px; height: auto; }
+/* Name tag: a dark pill above the pad, joined to it by a thin line. Shows on hover and keyboard
+   focus, and for a moment after a tap on touch screens (main.js adds .is-tip) */
+.pad__tip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 16px);
+  left: 50%;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 12px/1 var(--display);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 5px);
+  transition: opacity 0.2s, transform 0.3s var(--ease);
+}
+.pad__tip::after { content: ''; position: absolute; top: 100%; left: 50%; width: 1px; height: 16px; margin-left: -0.5px; background: var(--ink); }
+.pad:hover .pad__tip, .pad:focus-visible .pad__tip, .pad.is-tip .pad__tip { opacity: 1; transform: translate(-50%, 0); }
+.pad--live img { width: 26px; height: 26px; opacity: 1; border-radius: 7px; }
+
+/* EXPERIENCE: a roadmap. Heading and counter stick on the left; the line runs on the right.
+   Only transform, opacity and colour change while scrolling. */
+.xp-sec { padding: clamp(80px, 12vh, 140px) 0; border-top: 1px solid var(--line); }
+.xp-grid { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 6vw; align-items: start; }
+.xp-head { position: sticky; top: 110px; }
+.xp-count { display: flex; align-items: flex-end; gap: 14px; margin-top: clamp(28px, 5vh, 56px); }
+.xp-count__n { display: inline-block; overflow: hidden; font: 700 clamp(4.6rem, 9vw, 8rem)/0.86 var(--display); letter-spacing: -0.05em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.xp-count__n > span { display: inline-block; will-change: transform; }
+.xp-count__label { padding-bottom: 0.5em; font-size: 13px; font-weight: 500; line-height: 1.35; }
+.xp-count__of { color: var(--muted); font-weight: 400; }
+.xp-list { position: relative; padding: 4px 0 0 56px; }
+.xp-list::before,
+.xp-fill { content: ''; position: absolute; left: 15px; top: 12px; bottom: var(--xp-end, 12px); width: 2px; border-radius: 2px; }
+/* The line stops at the last ("now") node; main.js sets --xp-end */
+.xp-list::before { background: rgba(var(--fg-rgb), 0.1); }
+.xp-fill { background: linear-gradient(180deg, rgba(167, 128, 74, 0.3), var(--accent)); transform-origin: 50% 0; transform: scaleY(0); will-change: transform; }
+.xp { position: relative; padding-bottom: clamp(56px, 10vh, 110px); opacity: 0.38; transition: opacity 0.6s var(--ease); will-change: opacity; }
+.xp:last-child { padding-bottom: 0; }
+.xp.is-on { opacity: 1; }
+.xp__node { position: absolute; top: 4px; left: -48px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); border: 2px solid rgba(var(--fg-rgb), 0.28); transition: background 0.4s, border-color 0.4s, box-shadow 0.4s; }
+.xp.is-on .xp__node { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 6px var(--accent-soft); }
+.xp--now .xp__node::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+.xp--now.is-on .xp__node::after { animation: ping 2.4s var(--ease) infinite; }
+.xp__when { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.xp__org { margin: 8px 0 4px; font: 600 clamp(1.6rem, 2.6vw, 2.3rem)/1.1 var(--display); letter-spacing: -0.025em; }
+.xp__role { font-size: 15px; font-weight: 500; }
+.xp__desc { max-width: 46ch; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.xp__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.xp__tags li { padding: 5px 11px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 12px; }
+
+/* OFF THE CLOCK: the mat */
+.play { padding: clamp(80px, 12vh, 140px) 0; border-top: 1px solid var(--line); }
+.mat {
+  position: relative;
+  height: clamp(520px, 62vh, 640px);
+  margin-top: clamp(36px, 6vh, 60px);
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background-color: var(--well);
+  background-image:
+    linear-gradient(rgba(var(--fg-rgb), 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--fg-rgb), 0.07) 1px, transparent 1px);
+  background-size: 36px 36px;
+  background-position: 11px 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 8px var(--well), inset 0 0 0 9px var(--line);
+  overflow: hidden;
+}
+/* Objects on the mat. Each interest is a different paper or object; all stay square to the mat.
+   The article (.pcard) is the object you drag; it drops in on scroll and lifts on hover. */
+.pcard {
+  --ink: #1d1f22;
+  --muted: #64676c;
+  --fg-rgb: 29, 31, 34;
+  color: var(--ink);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+  will-change: transform;
+  transition: transform 0.35s var(--ease), scale 0.3s var(--ease), filter 0.3s;
+}
+/* The lift and the drop-in move the whole article, so its shadow is drawn once and then just moved */
+.pcard:hover { transform: translateY(-3px); }
+.pcard.is-drag { cursor: grabbing; scale: 1.04; }
+.pcard i { font-size: 20px; color: var(--accent); }
+.pcard h3 { margin: 6px 0 2px; font: 600 14px/1.25 var(--display); letter-spacing: -0.01em; }
+.pcard p { font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+/* Objects cut to shape (ticket, tag, receipt) get their shadow from a filter on the article */
+.pcard--ticket, .pcard--tag, .pcard--receipt { filter: drop-shadow(0 1px 0 rgba(29, 31, 34, 0.06)) drop-shadow(0 12px 12px rgba(29, 31, 34, 0.16)); }
+.pcard--ticket.is-drag, .pcard--tag.is-drag, .pcard--receipt.is-drag { filter: drop-shadow(0 1px 0 rgba(29, 31, 34, 0.06)) drop-shadow(0 22px 20px rgba(29, 31, 34, 0.24)); }
+.obj-shadow, .note, .vinyl__sleeve, .polaroid { box-shadow: 0 1px 0 rgba(29, 31, 34, 0.05), 0 16px 26px -16px rgba(29, 31, 34, 0.45); }
+
+/* Cinema: a ticket with notches on both ends and a perforated stub */
+.ticket {
+  display: flex;
+  width: 236px;
+  height: 104px;
+  border-radius: 10px;
+  background: #fffdf7;
+  -webkit-mask: radial-gradient(circle 9px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 9px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.ticket__main { flex: 1; padding: 12px 14px 12px 18px; border-right: 1.5px dashed rgba(29, 31, 34, 0.18); }
+.ticket__main p { max-width: 20ch; }
+.ticket__stub { display: grid; place-content: center; width: 58px; text-align: center; background: linear-gradient(160deg, #2a2c31, #4a3c28); color: #f4f2ec; }
+.ticket__stub span { font-size: 8.5px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.7; }
+.ticket__stub b { font: 700 13px/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* Travel: a manila luggage tag with an eyelet */
+.tag {
+  position: relative;
+  width: 132px;
+  padding: 44px 14px 14px;
+  border-radius: 6px;
+  background: linear-gradient(165deg, #eadfc8, #d8c6a2);
+  clip-path: polygon(24% 0, 76% 0, 100% 13%, 100% 100%, 0 100%, 0 13%);
+}
+.tag i { color: #7a5a2e; }
+.tag p { color: rgba(29, 31, 34, 0.62); }
+.tag__hole { position: absolute; top: 14px; left: 50%; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: var(--well); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.75), inset 0 1px 2px rgba(29, 31, 34, 0.25); }
+.tag__route { display: flex; align-items: center; gap: 5px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(29, 31, 34, 0.28); font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(29, 31, 34, 0.6); }
+.tag__route i { font-size: 11px; color: inherit; }
+
+/* Music: a record sleeve with the disc peeking out; the disc slides out and spins on hover or drag */
+.vinyl { position: relative; width: 176px; height: 176px; }
+.vinyl__disc {
+  position: absolute;
+  top: 8px;
+  left: 36px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #f4f2ec 0 3px, var(--accent) 3.5px 25px, #1d1f22 25.5px 28px, transparent 28.5px),
+    repeating-radial-gradient(circle, #1b1c1f 0 1.6px, #2b2d31 1.6px 3px);
+  box-shadow: 0 10px 20px -12px rgba(29, 31, 34, 0.6);
+  transition: translate 0.7s var(--ease);
+  animation: turn 2.8s linear infinite paused;
+}
+/* a mark on the label, so the spin is visible */
+.vinyl__disc::before { content: ''; position: absolute; left: 50%; top: calc(50% - 20px); width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #f4f2ec; }
+/* fixed sheen across the grooves; it does not turn with the disc */
+.vinyl::after { content: ''; position: absolute; top: 8px; left: 36px; width: 160px; height: 160px; border-radius: 50%; background: conic-gradient(from 20deg, transparent 0 40deg, rgba(255, 255, 255, 0.09) 60deg, transparent 80deg 220deg, rgba(255, 255, 255, 0.07) 240deg, transparent 260deg); pointer-events: none; transition: translate 0.7s var(--ease); }
+.pcard--vinyl:hover .vinyl__disc, .pcard--vinyl.is-drag .vinyl__disc, .pcard--vinyl:hover .vinyl::after, .pcard--vinyl.is-drag .vinyl::after { translate: 34px 0; }
+.pcard--vinyl:hover .vinyl__disc, .pcard--vinyl.is-drag .vinyl__disc { animation-play-state: running; }
+.vinyl__sleeve {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 14px;
+  border-radius: 6px;
+  background: linear-gradient(150deg, #4a2f4f, #b48cb8);
+  color: #fff;
+}
+.vinyl__sleeve i { position: absolute; top: 12px; left: 14px; font-size: 22px; color: rgba(255, 255, 255, 0.9); }
+.vinyl__sleeve p { color: rgba(255, 255, 255, 0.78); }
+
+/* Training: a sticky note with tape and a folded corner */
+.note { position: relative; width: 152px; min-height: 152px; padding: 28px 14px 16px; background: linear-gradient(180deg, #eef0d8, #e2e6c0); }
+.note::before { content: ''; position: absolute; top: -9px; left: 50%; width: 64px; height: 20px; margin-left: -32px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(29, 31, 34, 0.06); }
+.note::after { content: ''; position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; background: linear-gradient(315deg, var(--well) 0 50%, #c9ce9c 50%); }
+.note i { color: #5d6633; }
+
+/* Food: a receipt with a torn bottom edge and a barcode */
+.receipt {
+  display: grid;
+  justify-items: center;
+  width: 150px;
+  padding: 16px 14px 24px;
+  text-align: center;
+  background: #fff;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 7px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 7px repeat-x;
+}
+.receipt i { color: #9a4d33; }
+.receipt__rule { width: 100%; margin: 12px 0 10px; border-top: 1.5px dashed rgba(29, 31, 34, 0.22); }
+.receipt__bars { width: 86%; height: 22px; opacity: 0.75; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 3px, var(--ink) 3px 5px, transparent 5px 6px, var(--ink) 6px 7px, transparent 7px 10px); }
+
+/* Photography: a polaroid of a sunset that develops when the mat scrolls in */
+.polaroid { width: 162px; padding: 9px 9px 13px; border-radius: 3px; background: #fff; }
+.polaroid__photo { position: relative; aspect-ratio: 1; overflow: hidden; background: linear-gradient(180deg, #f3dcb8 0%, #e8b98d 48%, #c18e68 100%); }
+.polaroid__photo::after { content: ''; position: absolute; inset: 0; background: #e9e6dc; opacity: 0; }
+.mat.is-in .polaroid__photo::after { animation: develop 2.8s 0.6s ease-out both; }
+@keyframes develop { from { opacity: 1; } to { opacity: 0; } }
+.sun { position: absolute; left: 50%; top: 40%; width: 34%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #fff4de; }
+.hill { position: absolute; border-radius: 50%; }
+.hill--a { left: -25%; right: 25%; bottom: -32%; height: 62%; background: #7a6655; }
+.hill--b { left: 28%; right: -32%; bottom: -40%; height: 64%; background: #54473d; }
+.polaroid h3 { margin: 10px 3px 1px; }
+.polaroid p { margin: 0 3px; }
+
+.mat__note { position: absolute; left: 22px; bottom: 18px; font-size: 11.5px; color: var(--muted); pointer-events: none; }
+.hint-m { display: none; }
+
+
+/* CONTACT */
+.contact { padding: clamp(80px, 12vh, 140px) 0 40px; border-top: 1px solid var(--line); overflow: hidden; }
+.contact__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.avail--static:hover { transform: none; }
+.contact__stage { position: relative; display: grid; place-items: center; height: clamp(260px, 30vw, 400px); margin-top: 24px; }
+.contact__word { position: absolute; inset: 0; display: grid; place-items: center; font: 800 clamp(8rem, 26vw, 24rem)/1 var(--display); letter-spacing: -0.06em; color: rgba(var(--fg-rgb), 0.05); white-space: nowrap; pointer-events: none; }
+.capsule-cta {
+  --knob: clamp(88px, 10vw, 128px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(620px, 100%);
+  height: calc(var(--knob) + 20px);
+  padding: 10px;
+  border-radius: 999px;
+  background: var(--cta-bg);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 2px 5px rgba(29, 31, 34, 0.07), 0 1px 0 #fff, 0 30px 60px -36px rgba(29, 31, 34, 0.45);
+}
+.capsule-cta__knob {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, var(--knob-hi), var(--knob-lo) 75%);
+  box-shadow: inset 0 2px 2px #fff, 0 8px 20px -10px rgba(29, 31, 34, 0.45);
+  font-size: 28px;
+  transition: transform 0.8s var(--ease), background 0.5s, color 0.5s, scale 0.15s;
+  will-change: transform;
+}
+/* Tap or click the button: the knob slides to the far end and turns brass (main.js adds .is-open) */
+.capsule-cta { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.capsule-cta.is-open .capsule-cta__knob { transform: translateX(var(--travel, 0px)); background: var(--accent); color: #fff; }
+.capsule-cta:active .capsule-cta__knob { scale: 0.96; }
+/* Once the knob reaches the far end its arrow turns to point back, since tapping again returns it */
+.capsule-cta__knob i { display: inline-block; transition: transform 0.8s var(--ease); }
+.capsule-cta.is-open .capsule-cta__knob i { transform: rotate(180deg); }
+.capsule-cta__text { display: grid; gap: 2px; margin-left: 22px; transition: opacity 0.4s, transform 0.6s var(--ease); }
+.capsule-cta__text b { font: 600 17px/1.2 var(--display); }
+.capsule-cta__text span { font-size: 13px; color: var(--muted); }
+.capsule-cta.is-open .capsule-cta__text { opacity: 0.35; transform: translateX(-8px); }
+.contact__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: clamp(40px, 6vh, 70px); }
+.socials { display: flex; flex-wrap: wrap; gap: 6px; }
+.socials a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); font-size: 13px; transition: border-color 0.25s, transform 0.3s var(--ease); }
+.socials i { font-size: 16px; color: var(--muted); transition: color 0.25s; }
+.socials a:hover i { color: var(--ink); }
+.socials a:hover { border-color: rgba(var(--fg-rgb), 0.35); transform: translateY(-1px); }
+.badge { position: relative; flex: none; width: 118px; aspect-ratio: 1; }
+.badge__ring { position: absolute; inset: 0; animation: turn 26s linear infinite; }
+.badge__ring text { font: 600 8px var(--body); letter-spacing: 0.1em; text-transform: uppercase; fill: var(--muted); }
+.badge__mark { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; translate: -50% -50%; border-radius: 10px; }
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* FOOTER */
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: var(--max); margin: 0 auto; padding: 22px var(--pad) 30px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.footer__org { display: flex; align-items: center; gap: 16px; }
+.footer__logo { height: 24px; width: auto; }
+.footer a { display: inline-flex; align-items: center; gap: 6px; }
+.footer a:hover { color: var(--ink); }
+
+/* DOCK (phones only) */
+.dock { display: none; }
+
+/* ================= PHONE (under 900px) ================= */
+@media (max-width: 900px) {
+  .top { padding: 12px 16px; }
+  .top__links { display: none; }
+  .theme-btn { width: 32px; height: 32px; }
+  .top__role { font-size: 11px; white-space: nowrap; }
+  .top__end { gap: 6px; }
+  .top .avail { height: 32px; padding: 0 12px 0 11px; font-size: 12px; }
+  .top .avail span { display: none; }
+  .top .avail::after { content: 'Available'; }
+
+  /* Hero: capsule under the top bar, bio and facts above the dock */
+  .hero { min-height: 600px; }
+  .capsule { top: 84px; width: min(62vw, calc((100svh - 330px) / 1.5)); translate: -50% 0; }
+  .hero__set span { font-size: 5.4rem; }
+  .hero__set sup { font-size: 11px; }
+  .hero__bar { flex-direction: column; align-items: stretch; gap: 14px; padding: 0 18px calc(102px + env(safe-area-inset-bottom)); }
+  .round-btn { display: none; }
+  .hero__facts { justify-content: space-between; gap: 10px; margin: 0; }
+  .hero__facts li { gap: 8px; font-size: 11.5px; }
+  .hero__facts i { font-size: 26px; }
+
+  .about { padding: 70px 0 60px; }
+  .h2 { font-size: 1.7rem; }
+  .console { margin-top: 40px; padding: 6px; border-radius: 18px; }
+  .dials { grid-template-columns: 1fr 1fr; }
+  .dial { padding: 12px; border-bottom: 1px solid var(--line); }
+  .dial:nth-child(2n) { border-right: 0; }
+  .dial:nth-child(n + 3) { border-bottom: 0; }
+  .dial__led { top: 9px; right: 9px; width: 7px; height: 7px; }
+  .console__foot { grid-template-columns: 1fr 1fr; }
+  .console__cell--info { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line); }
+  .console__cell { padding: 14px 16px; }
+  .tools { grid-template-columns: repeat(3, 40px); gap: 6px; }
+  .pad { width: 40px; height: 40px; }
+
+  .xp-sec { padding: 64px 0 40px; }
+  .xp-grid { grid-template-columns: 1fr; gap: 32px; }
+  .xp-head { position: static; }
+  .xp-count { margin-top: 20px; }
+  .xp-count__n { font-size: 4.4rem; }
+  .xp-list { padding-left: 40px; }
+  .xp-list::before, .xp-fill { left: 7px; }
+  .xp__node { left: -40px; }
+  .xp { padding-bottom: 52px; }
+  .xp__org { font-size: 1.6rem; }
+
+  .play { padding: 64px 0 50px; }
+  .mat { height: 640px; margin-top: 30px; border-radius: 18px; }
+  .pcard { left: var(--mx); top: var(--my); scale: 0.72; transform-origin: 0 0; }
+  .pcard.is-drag { scale: 0.76; }
+  .hint-d { display: none; }
+  .hint-m { display: inline; }
+
+  .contact { padding: 64px 0 30px; }
+  .contact__head { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .contact__stage { height: 230px; }
+  .contact__word { font-size: 9rem; }
+  .capsule-cta { --knob: 76px; }
+  .capsule-cta__text { margin-left: 16px; }
+  .capsule-cta__text b { font-size: 15px; }
+  .capsule-cta__text span { font-size: 12px; }
+  .contact__foot { margin-top: 20px; }
+  .badge { width: 92px; }
+  .badge__mark { width: 32px; height: 32px; }
+
+  .footer { padding: 18px 18px calc(100px + env(safe-area-inset-bottom)); }
+  .footer__logo { height: 22px; }
+
+  /* Dock: a Graphite pill in thumb reach; a soft pill slides under the section in view */
+  .dock {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    translate: -50% 0;
+    display: flex;
+    gap: 4px;
+    padding: 7px;
+    border-radius: 999px;
+    background: var(--dock);
+    box-shadow: 0 18px 40px -14px rgba(29, 31, 34, 0.6);
+  }
+  .dock a { position: relative; z-index: 1; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: rgba(244, 242, 236, 0.62); font-size: 22px; transition: color 0.3s; }
+  .dock a.is-on { color: #f4f2ec; }
+  .dock__cta { background: var(--accent); color: #fff !important; }
+  .dock__pill { position: absolute; z-index: 0; top: 7px; left: 7px; width: 52px; height: 52px; border-radius: 50%; opacity: 0; background: rgba(244, 242, 236, 0.12); transition: transform 0.55s var(--ease), opacity 0.3s; }
+}
+
+/* Short phones: the capsule would crowd the bio, so it shrinks further */
+@media (max-width: 900px) and (max-height: 700px) {
+  .capsule { width: min(50vw, calc((100svh - 330px) / 1.5)); }
+}
+
+/* Touch: no live blur behind the top bar (it is recomputed on every scroll frame), and the dial
+   descriptions are fully readable since there is no hover to reveal them */
+@media (hover: none), (pointer: coarse) {
+  .top.is-scrolled { background: rgba(var(--bg-rgb), 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* Reduced motion: everything still and readable */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}

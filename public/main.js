@@ -530,6 +530,25 @@ function mat() {
     c.addEventListener('touchmove', (e) => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
     c.addEventListener('contextmenu', (e) => e.preventDefault());
   });
+  // Coffee: on touch, a tap (without dragging) stirs the cup; the mouse gets the stir on hover in CSS
+  const coffee = mat.querySelector('.pcard--coffee');
+  if (coffee) {
+    let tap = null;
+    let stirT = 0;
+    coffee.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') tap = { x: e.clientX, y: e.clientY }; });
+    coffee.addEventListener('pointerup', (e) => {
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) {
+        coffee.classList.remove('is-stir');
+        void coffee.offsetWidth; // restart the stir
+        coffee.classList.add('is-stir');
+        clearTimeout(stirT);
+        stirT = setTimeout(() => coffee.classList.remove('is-stir'), 1700);
+        buzz(5);
+      }
+      tap = null;
+    });
+    coffee.addEventListener('pointercancel', () => { tap = null; });
+  }
   // Layout changes between phone and desktop: put every card back on its spot
   phoneMQ.addEventListener('change', () => cards.forEach((c) => { c.style.translate = ''; }));
 }

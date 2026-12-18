@@ -446,7 +446,7 @@ ul, ol { padding: 0; list-style: none; }
 /* Objects cut to shape (ticket, tag, receipt) get their shadow from a filter on the article */
 .pcard--ticket, .pcard--tag, .pcard--receipt { filter: drop-shadow(0 1px 0 rgba(29, 31, 34, 0.06)) drop-shadow(0 12px 12px rgba(29, 31, 34, 0.16)); }
 .pcard--ticket.is-drag, .pcard--tag.is-drag, .pcard--receipt.is-drag { filter: drop-shadow(0 1px 0 rgba(29, 31, 34, 0.06)) drop-shadow(0 22px 20px rgba(29, 31, 34, 0.24)); }
-.obj-shadow, .note, .vinyl__sleeve, .polaroid { box-shadow: 0 1px 0 rgba(29, 31, 34, 0.05), 0 16px 26px -16px rgba(29, 31, 34, 0.45); }
+.obj-shadow, .note, .vinyl__sleeve, .polaroid, .coaster { box-shadow: 0 1px 0 rgba(29, 31, 34, 0.05), 0 16px 26px -16px rgba(29, 31, 34, 0.45); }
 
 /* Cinema: a ticket with notches on both ends and a perforated stub */
 .ticket {
@@ -549,6 +549,28 @@ ul, ol { padding: 0; list-style: none; }
 .hill--b { left: 28%; right: -32%; bottom: -40%; height: 64%; background: #54473d; }
 .polaroid h3 { margin: 10px 3px 1px; }
 .polaroid p { margin: 0 3px; }
+
+/* Coffee: a top-down cup on a kraft coaster. Steam rises on its own; hover (or a tap) stirs the
+   coffee, turning the latte art once around in place */
+.coaster { position: relative; width: 178px; padding: 16px 14px 14px; border-radius: 12px; text-align: center; background: linear-gradient(160deg, #eee0c6, #e0cba6); }
+.coaster::before { content: ''; position: absolute; inset: 6px; border-radius: 8px; border: 1px dashed rgba(107, 74, 50, 0.28); pointer-events: none; }
+.coaster p { max-width: 18ch; margin: 0 auto; color: rgba(29, 31, 34, 0.62); }
+.coaster h3 { margin: 0 0 2px; }
+.cup { position: relative; width: 108px; height: 108px; margin: 0 auto 12px; }
+.cup__handle { position: absolute; top: 50%; right: -15px; width: 28px; height: 20px; margin-top: -10px; border-radius: 0 11px 11px 0; background: #f6f3ec; box-shadow: inset -2px -2px 4px rgba(29, 31, 34, 0.1), 0 6px 10px -6px rgba(29, 31, 34, 0.5); }
+.cup__body { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffffff, #efebe2 70%); box-shadow: inset 0 -4px 8px rgba(29, 31, 34, 0.08), 0 10px 16px -8px rgba(29, 31, 34, 0.5); }
+.cup__coffee { position: absolute; inset: 11%; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 46%, #b07b51 0, #7d4e2f 52%, #5a3521 100%); box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.38); will-change: transform; }
+.cup__art { width: 52%; height: 52%; }
+.cup__art path { fill: #f3e4cf; }
+.pcard--coffee:hover .cup__coffee, .pcard--coffee.is-stir .cup__coffee, .pcard--coffee.is-drag .cup__coffee { animation: stir 1.6s var(--ease); }
+@keyframes stir { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* Steam: three soft wisps rising from the cup and fading, one after another */
+.cup__steam { position: absolute; left: 50%; bottom: 52%; width: 44px; height: 70px; margin-left: -22px; pointer-events: none; }
+.cup__steam i { position: absolute; bottom: 0; width: 10px; height: 34px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 70%); opacity: 0; animation: steam 3.2s ease-out infinite; will-change: transform, opacity; }
+.cup__steam i:nth-child(1) { left: 6px; animation-delay: 0s; }
+.cup__steam i:nth-child(2) { left: 17px; animation-delay: 1.05s; }
+.cup__steam i:nth-child(3) { left: 28px; animation-delay: 2.1s; }
+@keyframes steam { 0% { transform: translateY(6px) scaleY(0.6); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translateY(-42px) scaleY(1.2); opacity: 0; } }
 
 .mat__note { position: absolute; left: 22px; bottom: 18px; font-size: 11.5px; color: var(--muted); pointer-events: none; }
 .hint-m { display: none; }
@@ -669,7 +691,7 @@ ul, ol { padding: 0; list-style: none; }
   .xp__org { font-size: 1.6rem; }
 
   .play { padding: 64px 0 50px; }
-  .mat { height: 640px; margin-top: 30px; border-radius: 18px; }
+  .mat { height: 760px; margin-top: 30px; border-radius: 18px; }
   .pcard { left: var(--mx); top: var(--my); scale: 0.72; transform-origin: 0 0; }
   .pcard.is-drag { scale: 0.76; }
   .hint-d { display: none; }

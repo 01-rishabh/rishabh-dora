@@ -552,7 +552,7 @@ ul, ol { padding: 0; list-style: none; }
 
 /* Coffee: a top-down cup on a kraft coaster. Steam rises on its own; hover (or a tap) stirs the
    coffee, turning the latte art once around in place */
-.coaster { position: relative; width: 178px; padding: 16px 14px 14px; border-radius: 12px; text-align: center; background: linear-gradient(160deg, #eee0c6, #e0cba6); }
+.coaster { position: relative; z-index: 1; width: 178px; padding: 16px 14px 14px; border-radius: 12px; text-align: center; background: linear-gradient(160deg, #eee0c6, #e0cba6); }
 .coaster::before { content: ''; position: absolute; inset: 6px; border-radius: 8px; border: 1px dashed rgba(107, 74, 50, 0.28); pointer-events: none; }
 .coaster p { max-width: 18ch; margin: 0 auto; color: rgba(29, 31, 34, 0.62); }
 .coaster h3 { margin: 0 0 2px; }
@@ -571,6 +571,68 @@ ul, ol { padding: 0; list-style: none; }
 .cup__steam i:nth-child(2) { left: 17px; animation-delay: 1.05s; }
 .cup__steam i:nth-child(3) { left: 28px; animation-delay: 2.1s; }
 @keyframes steam { 0% { transform: translateY(6px) scaleY(0.6); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translateY(-42px) scaleY(1.2); opacity: 0; } }
+
+/* Piles: subcards sit under the object with their lower edges peeking out; main.js fans them out.
+   Anchored to the object's bottom edge so it works for every object, whatever its height. */
+.pcard > :first-child { position: relative; z-index: 1; }
+.pile { position: absolute; z-index: 0; left: 14px; bottom: -4px; width: 150px; height: 0; }
+.subcard {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 150px;
+  padding: 12px;
+  border-radius: 10px;
+  text-align: left;
+  background: linear-gradient(160deg, #f6ecd9, #e9d7b6);
+  box-shadow: 0 1px 0 rgba(29, 31, 34, 0.05), 0 10px 18px -12px rgba(29, 31, 34, 0.45);
+  will-change: transform;
+}
+/* peek offsets as positions (GSAP owns the transform while fanning) */
+.subcard:nth-child(1) { left: 4px; bottom: 0; }
+.subcard:nth-child(2) { left: 8px; bottom: -5px; }
+.subcard:nth-child(3) { left: 12px; bottom: -10px; }
+.subcard h4 { margin: 0 0 2px; font: 600 12.5px/1.25 var(--display); }
+.subcard p { font-size: 11px; line-height: 1.35; color: rgba(29, 31, 34, 0.62); }
+.subcard > i { flex: none; font-size: 22px; }
+/* Each object's subcards look like small versions of it */
+.pcard--ticket .subcard { background: #fffdf7; border-left: 3px dashed rgba(29, 31, 34, 0.18); border-radius: 8px; }
+.pcard--ticket .subcard > i { color: #a7804a; }
+.pcard--tag .subcard { background: linear-gradient(165deg, #eadfc8, #d8c6a2); border-radius: 6px; }
+.pcard--tag .subcard > i { color: #7a5a2e; }
+.pcard--vinyl .subcard { background: linear-gradient(150deg, #4a2f4f, #b48cb8); border-radius: 6px; }
+.pcard--vinyl .subcard > i { color: rgba(255, 255, 255, 0.9); }
+.pcard--vinyl .subcard h4 { color: #fff; }
+.pcard--vinyl .subcard p { color: rgba(255, 255, 255, 0.78); }
+.pcard--note .subcard { background: linear-gradient(180deg, #eef0d8, #e2e6c0); border-radius: 2px; }
+.pcard--note .subcard > i { color: #5d6633; }
+.pcard--receipt .subcard { background: #fff; border-radius: 2px; border-bottom: 2px dashed rgba(29, 31, 34, 0.2); }
+.pcard--receipt .subcard > i { color: #9a4d33; }
+.pcard--polaroid .subcard { background: #fff; border-radius: 3px; }
+.pcard--polaroid .subcard > i { color: #6b6e74; }
+.minicup { position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle, #7d4e2f 0 50%, #f6f3ec 53%); box-shadow: 0 4px 8px -4px rgba(29, 31, 34, 0.5); }
+.minicup::after { content: ''; position: absolute; top: 50%; right: -6px; width: 9px; height: 8px; margin-top: -4px; border-radius: 0 5px 5px 0; background: #f6f3ec; }
+/* One mini cup per drink: a black Americano in a cup with a handle; iced drinks in a glass with ice */
+.minicup--americano { background: radial-gradient(circle, #3a2417 0 50%, #f6f3ec 53%); }
+.minicup--iced { background: radial-gradient(circle, var(--drink) 0 54%, rgba(255, 255, 255, 0.85) 57%, #e9eef0 72%); }
+.minicup--iced::after { top: 30%; left: 30%; right: auto; width: 7px; height: 7px; margin: 0; border-radius: 2px; background: rgba(255, 255, 255, 0.75); box-shadow: 7px 5px 0 rgba(255, 255, 255, 0.6), 2px 9px 0 rgba(255, 255, 255, 0.55); }
+.minicup--coldbrew { --drink: #4a2c1a; }
+.minicup--latte { --drink: #b98a5e; }
+/* The pill on the object: a stack and a count when closed, a cross when open */
+.pile__toggle { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px; border: 0; border-radius: 999px; background: rgba(29, 31, 34, 0.1); color: #1d1f22; font: 600 11px/1 var(--body); cursor: pointer; }
+.pcard--coffee .pile__toggle { background: rgba(107, 74, 50, 0.14); color: #6b4a32; }
+.pcard--ticket .pile__toggle, .pcard--vinyl .pile__toggle { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.pcard--tag .pile__toggle { top: 52px; right: 8px; background: rgba(122, 90, 46, 0.16); color: #5a4220; }
+.pcard--polaroid .pile__toggle { top: 16px; right: 16px; background: rgba(255, 255, 255, 0.62); }
+.pile__toggle i { font-size: 12px; }
+.pile__toggle .ph-x, .pcard.is-open .pile__toggle .ph-stack, .pcard.is-open .pile__toggle span { display: none; }
+.pcard.is-open .pile__toggle .ph-x { display: inline; }
+/* While a pile is open the other objects step back */
+.mat .pcard { transition: transform 0.35s var(--ease), scale 0.3s var(--ease), filter 0.3s, opacity 0.35s; }
+.mat.is-focus .pcard:not(.is-open) { opacity: 0.38; }
 
 .mat__note { position: absolute; left: 22px; bottom: 18px; font-size: 11.5px; color: var(--muted); pointer-events: none; }
 .hint-m { display: none; }

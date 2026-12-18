@@ -553,6 +553,150 @@ function mat() {
   phoneMQ.addEventListener('change', () => cards.forEach((c) => { c.style.translate = ''; }));
 }
 
+/* ---------- Piles on the mat: tap an object to fan its subcards out ----------
+   Any .pcard with a .pile inside is a pile: its subcards sit under the object, peeking out.
+   A tap or click (without dragging) spreads them in an arc around the object, opening towards the
+   middle of the mat and staying inside its edges; the pile comes to the front and the other objects dim. Tapping it again, tapping
+   elsewhere, Esc or starting to drag it gathers them back. Keyboard: the small pill toggles it. */
+function fanStacks() {
+  const mat = document.querySelector('.mat');
+  const piles = [...mat.querySelectorAll('.pcard')].filter((p) => p.querySelector('.pile'));
+  if (!piles.length) return;
+  let open = null;
+
+  const scaleOf = (el) => { const s = parseFloat(getComputedStyle(el).scale); return Number.isFinite(s) && s > 0 ? s : 1; };
+
+  // Spread the subcards on a circle around the object: same distance from its centre, evenly
+  // spaced, the first subcard (the favourite) in the middle of the arc, each turned slightly
+  // outward like a hand of cards. Cards are never nudged one by one (that breaks the circle):
+  // instead the whole arc is turned around the object, starting from the direction of the mat's
+  // middle, until all of them fit inside the mat without touching the object or each other.
+  // The smallest circle that works wins.
+  const fanOut = (card) => {
+    const subs = [...card.querySelectorAll('.subcard')];
+    const s = scaleOf(card);
+    const m = mat.getBoundingClientRect();
+    const inset = 12;
+    const box = { l: m.left + inset, t: m.top + inset, r: m.right - inset, b: m.bottom - inset - 26 }; // clear of the hint line
+    const face = card.firstElementChild.getBoundingClientRect();
+    const cx = face.left + face.width / 2;
+    const cy = face.top + face.height / 2;
+    const toMiddle = Math.atan2((m.top + m.height / 2) - cy, (m.left + m.width / 2) - cx);
+    const dims = subs.map((sub) => ({ w: sub.offsetWidth * s, h: sub.offsetHeight * s })); // each card's own size
+    const w = Math.max(...dims.map((d) => d.w));
+    const h = Math.max(...dims.map((d) => d.h));
+    const slots = subs.map((_, i) => (i === 0 ? 0 : i % 2 ? -Math.ceil(i / 2) : Math.ceil(i / 2))); // 0, -1, 1, -2, 2 ...
+    const pad = 6 * s + 2;
+    const hits = (p, q) => !(p.r + pad <= q.l || q.r + pad <= p.l || p.b + pad <= q.t || q.b + pad <= p.t);
+    const faceBox = { l: face.left, t: face.top, r: face.right, b: face.bottom };
+    const fits = (p) => p.l >= box.l && p.r <= box.r && p.t >= box.t && p.b <= box.b;
+    const ring = (R, base, step) => slots.map((k, i) => {
+      const a = base + k * step;
+      const { w: cw, h: ch } = dims[i];
+      const x = cx + Math.cos(a) * R - cw / 2; // the card's centre sits on the circle
+      const y = cy + Math.sin(a) * R - ch / 2;
+      return { l: x, t: y, r: x + cw, b: y + ch };
+    });
+    const ok = (rs) => rs.every(fits) && !rs.some((p, i) => hits(p, faceBox) || rs.some((q, j) => j > i && hits(p, q)));
+
+    const deg = Math.PI / 180;
+    const turns = [0]; // try the arc pointing at the mat's middle first, then turned further each side
+    for (let d = 10; d <= 180; d += 10) turns.push(d * deg, -d * deg);
+    const steps = [52 * deg, 62 * deg, 74 * deg];
+    const R0 = Math.min(face.width, face.height) / 2 + Math.min(w, h) / 2 + 6 * s;
+    let rects = null;
+    search: for (let n = 0; n < 40; n++) {
+      const R = R0 + n * (4 * s + 2);
+      for (const t of turns) {
+        for (const st of steps) {
+          const rs = ring(R, toMiddle + t, st);
+          if (ok(rs)) { rects = rs; break search; }
+        }
+      }
+    }
+    if (!rects) {
+      // nothing fits on a clean circle (a very small mat): fall back to a circle squeezed inside
+      rects = ring(R0 + 40 * s, toMiddle, 62 * deg).map((p) => {
+        const pw = p.r - p.l, ph = p.b - p.t;
+        const x = Math.max(box.l, Math.min(box.r - pw, p.l));
+        const y = Math.max(box.t, Math.min(box.b - ph, p.t));
+        return { l: x, t: y, r: x + pw, b: y + ph };
+      });
+    }
+    subs.forEach((sub, i) => {
+      const k = slots[i];
+      const now = sub.getBoundingClientRect();
+      // where the subcard sits without its current transform
+      const restL = now.left - gsap.getProperty(sub, 'x') * s;
+      const restT = now.top - gsap.getProperty(sub, 'y') * s;
+      gsap.to(sub, {
+        x: (rects[i].l - restL) / s,
+        y: (rects[i].t - restT) / s,
+        rotation: k * 7, // a slight outward fan
+        duration: reduce ? 0 : 0.75,
+        delay: reduce ? 0 : Math.abs(k) * 0.07,
+        ease: 'back.out(1.4)',
+        force3D: true,
+      });
+    });
+  };
+
+  const setOpen = (card, on) => {
+    const toggle = card.querySelector('.pile__toggle');
+    const pile = card.querySelector('.pile');
+    card.classList.toggle('is-open', on);
+    toggle?.setAttribute('aria-expanded', String(on));
+    pile.setAttribute('aria-hidden', String(!on));
+    if (on) {
+      if (open && open !== card) setOpen(open, false);
+      open = card;
+      mat.classList.add('is-focus');
+      if (!card.dataset.z) card.dataset.z = card.style.zIndex || 'auto';
+      card.style.zIndex = 999;
+      fanOut(card);
+      buzz(6);
+    } else {
+      if (open === card) open = null;
+      if (!open) mat.classList.remove('is-focus');
+      gsap.to(card.querySelectorAll('.subcard'), {
+        x: 0, y: 0, rotation: 0, duration: reduce ? 0 : 0.45, stagger: reduce ? 0 : 0.04, ease: 'power3.inOut', force3D: true,
+        onComplete: () => {
+          if (card.classList.contains('is-open')) return;
+          card.style.zIndex = card.dataset.z === 'auto' ? '' : card.dataset.z || '';
+          delete card.dataset.z;
+        },
+      });
+    }
+  };
+
+  piles.forEach((card) => {
+    let down = null;
+    card.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, moved: false }; });
+    card.addEventListener('pointermove', (e) => {
+      if (!down || down.moved) return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 6) {
+        down.moved = true;
+        if (card.classList.contains('is-open')) setOpen(card, false); // dragging gathers the pile
+      }
+    });
+    card.addEventListener('pointerup', () => {
+      if (down && !down.moved) setOpen(card, !card.classList.contains('is-open'));
+      down = null;
+    });
+    card.addEventListener('pointercancel', () => { down = null; });
+    // Keyboard only (a pointer tap already toggled through pointerup)
+    card.querySelector('.pile__toggle')?.addEventListener('click', (e) => {
+      if (e.detail === 0) setOpen(card, !card.classList.contains('is-open'));
+    });
+  });
+
+  // Tap anywhere outside the open pile, or press Esc, to gather it
+  document.addEventListener('pointerdown', (e) => { if (open && !open.contains(e.target)) setOpen(open, false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) setOpen(open, false); });
+  // Leaving the section closes it too
+  ScrollTrigger.create({ trigger: mat, start: 'top bottom', end: 'bottom top', onToggle: (st) => { if (!st.isActive && open) setOpen(open, false); } });
+}
+
 /* ---------- Contact capsule: tap or click it and the knob slides to the far end ----------
    Once the knob arrives, the link opens (when it points somewhere real). Tapping again while it
    is open slides the knob back. Hovering does nothing. */
@@ -610,6 +754,7 @@ loopRow(document.querySelector('.ticker__row'), 0.03);
 experience(); // sizes its line first so later triggers measure the final page height
 mixer();
 mat();
+fanStacks();
 capsuleCta();
 dock();
 haptics();

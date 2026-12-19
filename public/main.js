@@ -582,10 +582,15 @@ function fanStacks() {
     const cx = face.left + face.width / 2;
     const cy = face.top + face.height / 2;
     const toMiddle = Math.atan2((m.top + m.height / 2) - cy, (m.left + m.width / 2) - cx);
-    const dims = subs.map((sub) => ({ w: sub.offsetWidth * s, h: sub.offsetHeight * s })); // each card's own size
+    const slots = subs.map((_, i) => (i === 0 ? 0 : i % 2 ? -Math.ceil(i / 2) : Math.ceil(i / 2))); // 0, -1, 1, -2, 2 ...
+    const raw = subs.map((sub) => ({ w: sub.offsetWidth * s, h: sub.offsetHeight * s })); // each card's own size
+    // the box each card takes up once turned (7 degrees per slot), so the fit check sees the real footprint
+    const dims = raw.map((d, i) => {
+      const t = Math.abs(slots[i]) * 7 * Math.PI / 180;
+      return { w: d.w * Math.cos(t) + d.h * Math.sin(t), h: d.w * Math.sin(t) + d.h * Math.cos(t) };
+    });
     const w = Math.max(...dims.map((d) => d.w));
     const h = Math.max(...dims.map((d) => d.h));
-    const slots = subs.map((_, i) => (i === 0 ? 0 : i % 2 ? -Math.ceil(i / 2) : Math.ceil(i / 2))); // 0, -1, 1, -2, 2 ...
     const pad = 6 * s + 2;
     const hits = (p, q) => !(p.r + pad <= q.l || q.r + pad <= p.l || p.b + pad <= q.t || q.b + pad <= p.t);
     const faceBox = { l: face.left, t: face.top, r: face.right, b: face.bottom };
@@ -602,7 +607,7 @@ function fanStacks() {
     const deg = Math.PI / 180;
     const turns = [0]; // try the arc pointing at the mat's middle first, then turned further each side
     for (let d = 10; d <= 180; d += 10) turns.push(d * deg, -d * deg);
-    const steps = [52 * deg, 62 * deg, 74 * deg];
+    const steps = [52 * deg, 62 * deg, 74 * deg, 90 * deg, 105 * deg];
     const R0 = Math.min(face.width, face.height) / 2 + Math.min(w, h) / 2 + 6 * s;
     let rects = null;
     search: for (let n = 0; n < 40; n++) {
@@ -629,9 +634,12 @@ function fanStacks() {
       // where the subcard sits without its current transform
       const restL = now.left - gsap.getProperty(sub, 'x') * s;
       const restT = now.top - gsap.getProperty(sub, 'y') * s;
+      // aim the card's centre at the centre of its (turned) box
+      const tl = (rects[i].l + rects[i].r) / 2 - raw[i].w / 2;
+      const tt = (rects[i].t + rects[i].b) / 2 - raw[i].h / 2;
       gsap.to(sub, {
-        x: (rects[i].l - restL) / s,
-        y: (rects[i].t - restT) / s,
+        x: (tl - restL) / s,
+        y: (tt - restT) / s,
         rotation: k * 7, // a slight outward fan
         duration: reduce ? 0 : 0.75,
         delay: reduce ? 0 : Math.abs(k) * 0.07,
